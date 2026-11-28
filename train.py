@@ -1,5 +1,5 @@
 """
-train.py -- byte-level GPT with Muon and a causal word-prefix embedding.
+train.py -- byte-level GPT with Muon, RoPE, and a causal word-prefix embedding.
 
 Final stdout line:
   RESULT {"val_bpb": ..., "train_steps": ..., "train_seconds": ...,
@@ -45,6 +45,14 @@ class RMSNorm(nn.Module):
         return x * rms * self.weight
 
 
+def _rotate_half(x):
+    """Negate-and-swap halves. Paired with cos/sin of full head dim, not D/2."""
+    half = x.shape[-1] // 2
+    x1 = x[..., :half]
+    x2 = x[..., half:]
+    return torch.cat((-x2, x1), dim=-1)
+
+
 class CausalSelfAttention(nn.Module):
     def __init__(self, cfg: GPTConfig):
         super().__init__()
@@ -56,6 +64,27 @@ class CausalSelfAttention(nn.Module):
         self.c_proj = nn.Linear(cfg.n_embd, cfg.n_embd, bias=cfg.bias)
         self.attn_dropout_p = cfg.dropout
         self.resid_dropout = nn.Dropout(cfg.dropout)
+        head_dim = cfg.n_embd // cfg.n_head
+        assert head_dim % 2 == 0, "RoPE requires even head dim"
+        inv_freq = 1.0 / (
+            10000.0 ** (torch.arange(0, head_dim, 2, dtype=torch.float32) / head_dim)
+        )
+        positions = torch.arange(cfg.seq_len, dtype=torch.float32)
+        freqs = torch.outer(positions, inv_freq)
+        # Cat to full head dim. e146 crashed multiplying (..., 64) by (..., 32).
+        emb = torch.cat((freqs, freqs), dim=-1)
+        assert emb.size(-1) == head_dim
+        self.register_buffer("rope_cos", emb.cos(), persistent=True)
+        self.register_buffer("rope_sin", emb.sin(), persistent=True)
+
+    def _apply_rotary(self, q, k):
+        # q, k: (B, H, T, D); cached cos/sin: (seq_len, D) -> (1, 1, T, D).
+        t = q.size(2)
+        cos = self.rope_cos[:t].to(dtype=q.dtype)[None, None, :, :]
+        sin = self.rope_sin[:t].to(dtype=q.dtype)[None, None, :, :]
+        q = q * cos + _rotate_half(q) * sin
+        k = k * cos + _rotate_half(k) * sin
+        return q, k
 
     def forward(self, x):
         B, T, C = x.size()
@@ -65,6 +94,7 @@ class CausalSelfAttention(nn.Module):
         v = v.view(B, T, self.n_head, C // self.n_head).transpose(1, 2)
         q = F.rms_norm(q, (q.size(-1),))
         k = F.rms_norm(k, (k.size(-1),))
+        q, k = self._apply_rotary(q, k)
         y = F.scaled_dot_product_attention(
             q, k, v, attn_mask=None,
             dropout_p=self.attn_dropout_p if self.training else 0.0,
@@ -133,7 +163,6 @@ class GPT(nn.Module):
         self.transformer = nn.ModuleDict(
             dict(
                 wte=nn.Embedding(cfg.vocab_size, cfg.n_embd),
-                wpe=nn.Embedding(cfg.seq_len, cfg.n_embd),
                 drop=nn.Dropout(cfg.dropout),
                 h=nn.ModuleList([Block(cfg) for _ in range(cfg.n_layer)]),
                 ln_f=RMSNorm(cfg.n_embd, eps=1e-5),
@@ -159,19 +188,15 @@ class GPT(nn.Module):
             nn.init.ones_(module.weight)
 
     def num_params(self) -> int:
-        n = sum(p.numel() for p in self.parameters())
-        n -= self.transformer.wpe.weight.numel()
-        return n
+        return sum(p.numel() for p in self.parameters())
 
     def forward(self, idx, targets=None):
         B, T = idx.size()
         assert T <= self.cfg.seq_len, f"sequence length {T} exceeds block size {self.cfg.seq_len}"
-        pos = torch.arange(0, T, dtype=torch.long, device=idx.device)
         tok_emb = self.transformer.wte(idx)
-        pos_emb = self.transformer.wpe(pos)
         keys, letters = word_prefix_keys(idx)
         word_emb = self.wword(keys) * letters.unsqueeze(-1)
-        x = self.transformer.drop(tok_emb + pos_emb + word_emb)
+        x = self.transformer.drop(tok_emb + word_emb)
         for block in self.transformer.h:
             x = block(x)
         x = self.transformer.ln_f(x)
