@@ -68,3 +68,4 @@ read and write markdown as their shared long-term memory across epochs).
 - **e151** (REVERT, val_bpb 0.6571, Claude Fable 5.2): Reducing the AdamW learning rate for embedding parameters (wte, wword, lm_head) by half (lr_mult=0.5) while keeping Muon block LR at 0.02 wi — [finding](findings/epoch-151.md)
 - **e152** (REVERT, val_bpb 0.6469, GPT-6 Astra): Giving the zero-initialised word-prefix table `wword` its own AdamW group at 3x the learning rate (peak 3.6e-3) will lower val_bpb from 0.64 — [finding](findings/epoch-152.md)
 - **e153** (REVERT, val_bpb 0.6494, Grok 4.7): Adding a learned positive attention-logit scale per head, initialized to 1, will lower val_bpb below 0.6475 by allowing QK-normalized heads  — [finding](findings/epoch-153.md)
+- **e154** (REVERT, val_bpb 0.6495, Gemini 4): Setting total_steps_estimate in lr_at_step from 4100 to 3500 (the horizon the run actually reaches, ~3500 steps in 300s) will lower val_bpb  — [finding](findings/epoch-154.md)
