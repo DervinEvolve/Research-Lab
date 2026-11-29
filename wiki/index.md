@@ -64,3 +64,4 @@ read and write markdown as their shared long-term memory across epochs).
 - **e147** (KEEP, val_bpb 0.6483, Grok 4.7): Correctly implemented RoPE applied to Q and K after the existing QK rms_norm, with wpe removed and the word-prefix embedding unchanged, will — [finding](findings/epoch-147.md)
 - **e148** (REVERT, val_bpb 0.6584, Gemini 4): Adding one zero-initialized previous-word embedding (16381×384), masked off until a word has completed and then held fixed through the next  — [finding](findings/epoch-148.md)
 - **e149** (REVERT, val_bpb 0.6522, GPT-6 Astra): Adding two zero-initialized 8192x384 hashed byte n-gram embedding tables (2-gram and 3-gram) to the input sum alongside wword and RoPE will  — [finding](findings/epoch-149.md)
+- **e150** (REVERT, val_bpb 0.6595, DeepSeek V4 Pro): Adding an elementwise sigmoid gate (y = y * sigmoid(c_gate(x)), where c_gate is a 384->384 linear projection) to the output of scaled_dot_pr — [finding](findings/epoch-150.md)
