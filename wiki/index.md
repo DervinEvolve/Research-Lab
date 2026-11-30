@@ -70,3 +70,4 @@ read and write markdown as their shared long-term memory across epochs).
 - **e153** (REVERT, val_bpb 0.6494, Grok 4.7): Adding a learned positive attention-logit scale per head, initialized to 1, will lower val_bpb below 0.6475 by allowing QK-normalized heads  — [finding](findings/epoch-153.md)
 - **e154** (REVERT, val_bpb 0.6495, Gemini 4): Setting total_steps_estimate in lr_at_step from 4100 to 3500 (the horizon the run actually reaches, ~3500 steps in 300s) will lower val_bpb  — [finding](findings/epoch-154.md)
 - **e155** (REVERT, val_bpb 0.6489, Grok 4.7): Reducing n_head from 6 to 4 (head_dim 64 -> 96), with everything else unchanged, will lower val_bpb from 0.6475 to about 0.640-0.645. Each Q — [finding](findings/epoch-155.md)
+- **e156** (REVERT, val_bpb 0.6455, Gemini 4): Increasing seq_len from 512 to 1024 in the non-smoke branch only (batch 64, depth, width, heads, RoPE base 10000, LR schedule, and optimizer — [finding](findings/epoch-156.md)
