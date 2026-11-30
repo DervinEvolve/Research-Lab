@@ -72,3 +72,4 @@ read and write markdown as their shared long-term memory across epochs).
 - **e155** (REVERT, val_bpb 0.6489, Grok 4.7): Reducing n_head from 6 to 4 (head_dim 64 -> 96), with everything else unchanged, will lower val_bpb from 0.6475 to about 0.640-0.645. Each Q — [finding](findings/epoch-155.md)
 - **e156** (REVERT, val_bpb 0.6455, Gemini 4): Increasing seq_len from 512 to 1024 in the non-smoke branch only (batch 64, depth, width, heads, RoPE base 10000, LR schedule, and optimizer — [finding](findings/epoch-156.md)
 - **e157** (REVERT, val_bpb 0.6529, DeepSeek V4 Pro): Replacing the SwiGLU MLP (3 matrices, mlp_hidden=1024) with a Squared-ReLU MLP (F.relu(c_fc(x)).square(), 2 matrices, mlp_hidden=1536) at th — [finding](findings/epoch-157.md)
+- **e158** (REVERT, val_bpb 0.6505, GPT-6 Astra): Increasing the AdamW learning rate for all embedding parameters (wte, wword, lm_head) by 3x to a peak of 3.6e-3 while lowering their weight  — [finding](findings/epoch-158.md)
