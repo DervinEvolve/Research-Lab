@@ -341,8 +341,8 @@ def train(args):
         mlp_hidden = 128
     else:
         n_layer, n_embd, n_head = 6, 384, 6
-        seq_len = 512
-        batch_size = 64
+        seq_len = 1024
+        batch_size = 32
         time_budget = float(os.environ.get("TIME_BUDGET_S", prepare.TIME_BUDGET))
         eval_max_batches = 200
         eval_batch_size = 32
