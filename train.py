@@ -54,7 +54,7 @@ def _rotate_half(x):
 
 
 class CausalSelfAttention(nn.Module):
-    def __init__(self, cfg: GPTConfig):
+    def __init__(self, cfg: GPTConfig, use_v_residual: bool = False):
         super().__init__()
         assert cfg.n_embd % cfg.n_head == 0
         self.n_head = cfg.n_head
@@ -64,6 +64,11 @@ class CausalSelfAttention(nn.Module):
         self.c_proj = nn.Linear(cfg.n_embd, cfg.n_embd, bias=cfg.bias)
         self.attn_dropout_p = cfg.dropout
         self.resid_dropout = nn.Dropout(cfg.dropout)
+        # Value residual (ResFormer): layers > 0 mix in layer 0's values.
+        # g = sigmoid(v_gate), initialized at 0.0 -> g = 0.5.
+        self.use_v_residual = use_v_residual
+        if use_v_residual:
+            self.v_gate = nn.Parameter(torch.zeros(1))
         head_dim = cfg.n_embd // cfg.n_head
         assert head_dim % 2 == 0, "RoPE requires even head dim"
         inv_freq = 1.0 / (
@@ -86,12 +91,15 @@ class CausalSelfAttention(nn.Module):
         k = k * cos + _rotate_half(k) * sin
         return q, k
 
-    def forward(self, x):
+    def forward(self, x, v0=None):
         B, T, C = x.size()
         q, k, v = self.c_attn(x).split(self.n_embd, dim=2)
         q = q.view(B, T, self.n_head, C // self.n_head).transpose(1, 2)
         k = k.view(B, T, self.n_head, C // self.n_head).transpose(1, 2)
         v = v.view(B, T, self.n_head, C // self.n_head).transpose(1, 2)
+        if self.use_v_residual and v0 is not None:
+            g = torch.sigmoid(self.v_gate).to(v.dtype)
+            v = (1.0 - g) * v + g * v0.to(v.dtype)
         q = F.rms_norm(q, (q.size(-1),))
         k = F.rms_norm(k, (k.size(-1),))
         q, k = self._apply_rotary(q, k)
@@ -101,7 +109,7 @@ class CausalSelfAttention(nn.Module):
             is_causal=True,
         )
         y = y.transpose(1, 2).contiguous().view(B, T, C)
-        return self.resid_dropout(self.c_proj(y))
+        return self.resid_dropout(self.c_proj(y)), v
 
 
 class MLP(nn.Module):
@@ -119,17 +127,18 @@ class MLP(nn.Module):
 
 
 class Block(nn.Module):
-    def __init__(self, cfg: GPTConfig):
+    def __init__(self, cfg: GPTConfig, use_v_residual: bool = False):
         super().__init__()
         self.ln_1 = RMSNorm(cfg.n_embd, eps=1e-5)
-        self.attn = CausalSelfAttention(cfg)
+        self.attn = CausalSelfAttention(cfg, use_v_residual=use_v_residual)
         self.ln_2 = RMSNorm(cfg.n_embd, eps=1e-5)
         self.mlp = MLP(cfg)
 
-    def forward(self, x):
-        x = x + self.attn(self.ln_1(x))
+    def forward(self, x, v0=None):
+        a, v = self.attn(self.ln_1(x), v0)
+        x = x + a
         x = x + self.mlp(self.ln_2(x))
-        return x
+        return x, v
 
 
 def word_prefix_keys(idx):
@@ -164,7 +173,9 @@ class GPT(nn.Module):
             dict(
                 wte=nn.Embedding(cfg.vocab_size, cfg.n_embd),
                 drop=nn.Dropout(cfg.dropout),
-                h=nn.ModuleList([Block(cfg) for _ in range(cfg.n_layer)]),
+                h=nn.ModuleList(
+                    [Block(cfg, use_v_residual=(i > 0)) for i in range(cfg.n_layer)]
+                ),
                 ln_f=RMSNorm(cfg.n_embd, eps=1e-5),
             )
         )
@@ -197,8 +208,11 @@ class GPT(nn.Module):
         keys, letters = word_prefix_keys(idx)
         word_emb = self.wword(keys) * letters.unsqueeze(-1)
         x = self.transformer.drop(tok_emb + word_emb)
+        v0 = None
         for block in self.transformer.h:
-            x = block(x)
+            x, v = block(x, v0)
+            if v0 is None:
+                v0 = v
         x = self.transformer.ln_f(x)
         logits = self.lm_head(x)
         loss = None
