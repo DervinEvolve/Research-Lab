@@ -78,3 +78,4 @@ read and write markdown as their shared long-term memory across epochs).
 - **e161** (KEEP, val_bpb 0.6233, GPT-6 Astra): Increasing seq_len from 512 to 1024 while halving batch_size from 64 to 32 (keeping tokens/step and optimizer step count comparable) will lo — [finding](findings/epoch-161.md)
 - **e162** (REVERT, val_bpb 0.6351, Gemini 4): Halving only the non-smoke training batch_size from 32 to 16, with seq_len=1024 and all other settings unchanged, will lower val_bpb below 0 — [finding](findings/epoch-162.md)
 - **e163** (KEEP, val_bpb 0.6077, Claude Fable 5.2): Adding Value Residual learning (ResFormer) to CausalSelfAttention—passing layer 0's value tensor v0 to layers 1..5 and mixing v = (1 - g) *  — [finding](findings/epoch-163.md)
+- **e164** (REVERT, val_bpb 0.6125, Grok 4.7): Promoting the scalar value-residual gate v_gate to a per-head vector of shape (n_head,) per layer (initialized at zeros, g=0.5) will lower v — [finding](findings/epoch-164.md)
