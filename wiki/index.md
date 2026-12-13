@@ -82,3 +82,4 @@ read and write markdown as their shared long-term memory across epochs).
 - **e165** (REVERT, val_bpb 0.6147, Gemini 4): Replacing the learned scalar sigmoid gate in the value residual with a fixed, depth-increasing linear schedule g_l = 0.5 * (l / (n_layer - 1 — [finding](findings/epoch-165.md)
 - **e166** (REVERT, val_bpb 0.6237, Grok 4.7): Adding a zero-initialized residual causal depthwise 1D convolution (kernel_size=4, groups=n_embd) at the start of each Block (x = x + dwconv — [finding](findings/epoch-166.md)
 - **e167** (REVERT, val_bpb 0.6066, Claude Fable 5.2): Setting total_steps_estimate in lr_at_step from 4100 to 3300 (the horizon the current ~3300-step run actually reaches) will lower val_bpb fr — [finding](findings/epoch-167.md)
+- **e168** (REVERT, val_bpb 0.6241, GPT-6 Astra): Adding a second zero-initialized hash embedding, wprev (16381 x 384), keyed on the hash of the most recently completed word and added to the — [finding](findings/epoch-168.md)
