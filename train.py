@@ -360,7 +360,7 @@ def train(args):
         time_budget = float(os.environ.get("TIME_BUDGET_S", prepare.TIME_BUDGET))
         eval_max_batches = 200
         eval_batch_size = 32
-        mlp_hidden = 1024
+        mlp_hidden = 768
 
     cfg = GPTConfig(
         n_layer=n_layer, n_head=n_head, n_embd=n_embd,
