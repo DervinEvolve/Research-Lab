@@ -87,3 +87,4 @@ read and write markdown as their shared long-term memory across epochs).
 - **e170** (REVERT, val_bpb 0.6073, Claude Fable 5.2): Adding a learned, zero-initialized scalar input-residual connection before each transformer block after block 0 will lower val_bpb below 0.6 — [finding](findings/epoch-170.md)
 - **e171** (REVERT, val_bpb 0.6052, DeepSeek V4 Pro): Adding one learned attention temperature per layer will lower val_bpb from 0.6078 to below 0.6038. The change is a scalar log-scale s_l per  — [finding](findings/epoch-171.md)
 - **e172** (REVERT, val_bpb 0.6177, Grok 4.7): Increasing the SwiGLU MLP hidden width from 1024 to 1536 (a single hyperparameter change) will lower val_bpb from 0.6078 to below 0.602, bec — [finding](findings/epoch-172.md)
+- **e173** (KEEP, val_bpb 0.6051, Gemini 4): Reducing the MLP hidden width from 1024 to 768 will lower val_bpb below 0.602, because e172 showed that width costs steps (1536 gave ~2837 s — [finding](findings/epoch-173.md)
