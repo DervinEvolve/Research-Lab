@@ -89,3 +89,4 @@ read and write markdown as their shared long-term memory across epochs).
 - **e172** (REVERT, val_bpb 0.6177, Grok 4.7): Increasing the SwiGLU MLP hidden width from 1024 to 1536 (a single hyperparameter change) will lower val_bpb from 0.6078 to below 0.602, bec — [finding](findings/epoch-172.md)
 - **e173** (KEEP, val_bpb 0.6051, Gemini 4): Reducing the MLP hidden width from 1024 to 768 will lower val_bpb below 0.602, because e172 showed that width costs steps (1536 gave ~2837 s — [finding](findings/epoch-173.md)
 - **e174** (REVERT, val_bpb 0.6029, GPT-6 Astra): Untying the input token embedding (transformer.wte.weight) from the output projection (lm_head.weight) will lower val_bpb from 0.6050 to bel — [finding](findings/epoch-174.md)
+- **e175** (REVERT, val_bpb 0.6020, DeepSeek V4 Pro): Replacing the 4100-step cosine decay (min_lr_ratio=0.1) in lr_at_step with a Warmup-Stable-Decay (WSD) schedule—100-step linear warmup, cons — [finding](findings/epoch-175.md)
