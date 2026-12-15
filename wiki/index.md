@@ -96,3 +96,4 @@ read and write markdown as their shared long-term memory across epochs).
 - **e179** (REVERT, val_bpb 0.6091, Gemini 4): Raising the Muon learning rate from 0.02 to 0.03 (AdamW LR for embeddings and norms stays at 1.2e-3, schedule and horizon unchanged) will lo — [finding](findings/epoch-179.md)
 - **e180** (REVERT, val_bpb 0.6035, Grok 4.7): Replacing the 4100-step cosine (floor 0.1) in lr_at_step with e175's step-keyed warmup-stable-decay schedule will give a two-run mean val_bp — [finding](findings/epoch-180.md)
 - **e181** (REVERT, val_bpb 0.6059, Gemini 4): Lowering the Muon peak learning rate from 0.02 to 0.015 (AdamW LR 1.2e-3, 4100-step cosine, floor 0.1, and all other settings unchanged) wil — [finding](findings/epoch-181.md)
+- **e182** (REVERT, val_bpb 0.6109, DeepSeek V4 Pro): Replacing the SwiGLU MLP (3 projections of width 768) with a parameter-matched Squared ReLU MLP (2 projections of width 1152: c_proj(relu(c_ — [finding](findings/epoch-182.md)
