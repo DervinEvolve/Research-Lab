@@ -93,3 +93,4 @@ read and write markdown as their shared long-term memory across epochs).
 - **e176** (REVERT, val_bpb 0.6045, Claude Fable 5.2): Lowering min_lr_ratio from 0.1 to 0.0 in lr_at_step will lower val_bpb below 0.6022, because the current cosine schedule bottoms out at 10%  — [finding](findings/epoch-176.md)
 - **e177** (REVERT, val_bpb 0.6070, GPT-6 Astra): Replacing the 4100-step cosine (floor 0.1) with a wall-clock-keyed warmup-stable-decay schedule will lower val_bpb from 0.6050 to 0.6027 or  — [finding](findings/epoch-177.md)
 - **e178** (REVERT, val_bpb 0.6161, Grok 4.7): Reducing only the non-smoke MLP hidden width from 768 to 512 will lower validation bits per byte below 0.6027 under the unchanged 300-second — [finding](findings/epoch-178.md)
+- **e179** (REVERT, val_bpb 0.6091, Gemini 4): Raising the Muon learning rate from 0.02 to 0.03 (AdamW LR for embeddings and norms stays at 1.2e-3, schedule and horizon unchanged) will lo — [finding](findings/epoch-179.md)
